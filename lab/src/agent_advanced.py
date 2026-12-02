@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from typing import Any
 
 from config import LabConfig, load_config
-from memory_store import CompactMemoryManager, UserProfileStore, estimate_tokens, extract_profile_updates
-from model_provider import build_chat_model
+from memory_store import (
+    CompactMemoryManager, UserProfileStore, context_facts, estimate_tokens,
+    extract_profile_updates, render_memory_reply,
+)
 
 
 @dataclass
@@ -15,7 +18,7 @@ class AgentContext:
 
 
 class AdvancedAgent:
-    """TODO CP3: implement Agent B / Advanced Agent.
+    """Offline Agent B with profile persistence and compacted thread context.
 
     Required memory layers:
     1. within-session memory
@@ -33,6 +36,7 @@ class AdvancedAgent:
         )
         self.thread_tokens: dict[str, int] = {}
         self.thread_prompt_tokens: dict[str, int] = {}
+        self._thread_keys: dict[str, set[str]] = {}
 
         # (Tuỳ chọn, bonus) bật live mode khi config cho phép, ví dụ:
         # if not force_offline and self.config.live_mode:
@@ -40,63 +44,55 @@ class AdvancedAgent:
         self.langchain_agent = None
 
     def reply(self, user_id: str, thread_id: str, message: str) -> dict[str, Any]:
-        """TODO CP3: route between offline mode and live mode.
+        """Core is deterministic and offline; live mode remains optional bonus."""
+        return self._reply_offline(user_id, thread_id, message)
 
-        Return contract (dùng chung cho benchmark và chấm tự động):
-        - trả về `dict` có ít nhất key `"response"` (str): câu trả lời của agent
-        - có thể thêm key khác, ví dụ `"prompt_tokens"`, `"mode"`
-        """
-
-        raise NotImplementedError
+    @staticmethod
+    def _thread_key(user_id: str, thread_id: str) -> str:
+        return json.dumps([user_id, thread_id], ensure_ascii=False)
 
     def token_usage(self, thread_id: str) -> int:
-        raise NotImplementedError
+        return self.thread_tokens.get(thread_id, 0)
 
     def prompt_token_usage(self, thread_id: str) -> int:
-        raise NotImplementedError
+        return self.thread_prompt_tokens.get(thread_id, 0)
 
     def memory_file_size(self, user_id: str) -> int:
-        raise NotImplementedError
+        return self.profile_store.file_size(user_id)
 
     def compaction_count(self, thread_id: str) -> int:
-        raise NotImplementedError
+        return sum(self.compact_memory.compaction_count(key)
+                   for key in self._thread_keys.get(thread_id, ()))
 
     def _reply_offline(self, user_id: str, thread_id: str, message: str) -> dict[str, Any]:
-        """TODO CP3: implement the deterministic advanced path.
-
-        Pseudocode:
-        1. Extract stable profile facts from the incoming message.
-        2. Persist those facts into `User.md`.
-        3. Append the message into compact memory.
-        4. Estimate prompt-context load from `User.md` + summary + recent messages.
-        5. Generate a response that can answer long-term recall questions.
-        6. Append the assistant reply and update token counters.
-        """
-
-        raise NotImplementedError
+        """Persist facts before constructing the current turn's context."""
+        updates = extract_profile_updates(message)
+        self.profile_store.update_facts(user_id, updates)
+        # Validate the user even when no facts were extracted.
+        self.profile_store.path_for(user_id)
+        key = self._thread_key(user_id, thread_id)
+        self._thread_keys.setdefault(thread_id, set()).add(key)
+        self.compact_memory.append(key, "user", message)
+        prompt_tokens = self._estimate_prompt_context_tokens(user_id, thread_id)
+        response = self._offline_response(user_id, thread_id, message)
+        self.compact_memory.append(key, "assistant", response)
+        self.thread_tokens[thread_id] = self.token_usage(thread_id) + estimate_tokens(message) + estimate_tokens(response)
+        self.thread_prompt_tokens[thread_id] = self.prompt_token_usage(thread_id) + prompt_tokens
+        return {"response": response, "prompt_tokens": prompt_tokens, "mode": "offline"}
 
     def _estimate_prompt_context_tokens(self, user_id: str, thread_id: str) -> int:
-        """TODO CP3: estimate the context carried into one turn.
-
-        Hint:
-        - Include `User.md`
-        - Include compact summary text
-        - Include recent kept messages
-        """
-
-        raise NotImplementedError
+        """The user message is already in recent/summary; never add it again."""
+        context = self.compact_memory.context(self._thread_key(user_id, thread_id))
+        return (estimate_tokens(self.profile_store.read_text(user_id))
+                + estimate_tokens(context["summary"])
+                + sum(estimate_tokens(item["content"]) for item in context["messages"]))
 
     def _offline_response(self, user_id: str, thread_id: str, message: str) -> str:
-        """TODO CP3: return a deterministic answer using persisted memory.
-
-        Make sure the advanced agent can answer questions like:
-        - "Mình tên gì?"
-        - "Hiện tại mình làm nghề gì?"
-        - "Nhắc lại style trả lời mình thích"
-        - questions in the long stress dataset
-        """
-
-        raise NotImplementedError
+        """Profile wins over stale assertions remaining in an older thread."""
+        context = self.compact_memory.context(self._thread_key(user_id, thread_id))
+        facts = context_facts(context["summary"], context["messages"])
+        facts.update(self.profile_store.facts(user_id))
+        return render_memory_reply(message, facts)
 
     def _maybe_build_langchain_agent(self):
         """TUỲ CHỌN (bonus live mode) — bỏ qua được nếu chỉ làm offline.

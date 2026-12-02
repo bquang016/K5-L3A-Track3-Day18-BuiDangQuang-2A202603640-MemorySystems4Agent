@@ -1,0 +1,101 @@
+{
+  "client_date": "2026-12-02",
+  "client_timezone": "Asia/Saigon",
+  "git_head_before_submission": "fab9df1fdb1654067011e421e7fe56078792d5dc",
+  "revision_note": "Validated uncommitted working tree. No commit or push performed, per user instruction. Exact source/test/dataset snapshot identified by SHA-256.",
+  "python": "3.13.2 (tags/v3.13.2:4f8bb39, Feb  4 2025, 15:23:48) [MSC v.1942 64 bit (AMD64)]",
+  "python_executable": ".venv/Scripts/python.exe",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "packages": {
+    "pytest": "8.4.2",
+    "python-dotenv": "1.0.1",
+    "tabulate": "0.9.0"
+  },
+  "commands": [
+    {
+      "log": "pip-check.txt",
+      "command": [
+        ".venv/Scripts/python.exe",
+        "-m",
+        "pip",
+        "check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "log": "pytest-core.txt",
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/tools/test_lab.py",
+        "lab/tests/autograder",
+        "-q",
+        "--basetemp",
+        ".pytest_cache/pinned-core"
+      ],
+      "exit_code": 0
+    },
+    {
+      "log": "pytest-student.txt",
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/tools/test_lab.py",
+        "lab/tests/student",
+        "-q",
+        "--basetemp",
+        ".pytest_cache/pinned-student"
+      ],
+      "exit_code": 0
+    },
+    {
+      "log": "pytest-all.txt",
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/tools/test_lab.py",
+        "-q",
+        "--basetemp",
+        ".pytest_cache/pinned-all"
+      ],
+      "exit_code": 0
+    },
+    {
+      "log": "benchmark.txt",
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/src/benchmark.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "log": "benchmark-repeat.txt",
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/src/benchmark.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "log": "frozen.txt",
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/tools/check_frozen.py"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "benchmark_outputs_identical": true,
+  "sha256": {
+    "lab/raw-data/advanced_long_context.json": "547f6bc1771710b1eb0400949da82310bf52c0caf32c56de8705bc8774ae5485",
+    "lab/raw-data/conversations.json": "540f8ee0795105a7302e77a49af080d3c3c10ff5fee698221a18e96cf054f942",
+    "lab/src/agent_advanced.py": "b5abbac2c3a0ed9dc593721c3fb87c2f172ae3c33d2885c80000a5706637dd59",
+    "lab/src/agent_baseline.py": "96938fc03f033b26e916fcf317c70d221d5d4afdbc8973d68da2633feb6df323",
+    "lab/src/benchmark.py": "11eebb9fe5e350785c1811a611dd3913dbb5c5f3a5002f1b65c55ebd97f8cb97",
+    "lab/src/config.py": "fb279f39901b87952129fd52967108e6435161b894a0cbd51845d5f931eaf37e",
+    "lab/src/memory_store.py": "d453e41ae4f93409e1907dcae3fb99c72e25a499249dbb65bd48d59b50f26e18",
+    "lab/src/model_provider.py": "859fa01d5df68659f688017a5fa6e3db0b0911160ce454d331c17ebf72531222",
+    "lab/src/vi_text.py": "93ec8096ea38fab66ad6392f8357a8baee516194899b78e2ef31991d21e59c9d",
+    "lab/tests/student/test_agent_memory.py": "fd467abc67bfb8517e5cb823690a5af86e78c53097d1b0005edbc1878ec0406e",
+    "lab/tests/student/test_agents.py": "50381d03bb280874646c497a3ac1b293e276c9a2c7de1054beccb4bb281b837d",
+    "lab/tests/student/test_benchmark.py": "119132905792bf1c5b98419f81a0b99b7ac0a08923798de5e3b71451a0d7c09e",
+    "lab/tests/student/test_memory_store.py": "787e6ef415196faeeb3e73a77d2f2102044fb10190c0fac5fc1eb557c8aaa5c1"
+  }
+}
